@@ -26,6 +26,7 @@ A missing or invalid token returns `401 Unauthorized`. A regular user who tries 
 | Method and path | Access | Input | Success | Possible errors |
 | --- | --- | --- | --- | --- |
 | `POST /api/v1/auth/register` | Public | JSON body with `name`, `email`, `password`, `role` | `201` | `400`, `409`, `503` |
+| `POST /api/v1/auth/login` | Public | JSON body with `email` and `password` | `200` | `400`, `401`, `503` |
 | `GET /api/v1/bookings` | Signed-in user or admin | Query: `page`, `perPage` | `200` | `400`, `401` |
 | `GET /api/v1/bookings/{id}` | Booking owner or admin | Path: `id` | `200` | `400`, `401`, `403`, `404` |
 | `POST /api/v1/bookings` | Signed-in user or admin | JSON body: `slotId` | `201` | `400`, `401` |
@@ -44,6 +45,14 @@ Passwords may contain 15 to 128 characters, including spaces. Registration rejec
 The `201 Created` response includes `success`, `message`, and `data`. The `data` object contains `id`, `name`, `email`, `role`, and `approvalStatus`.
 
 Invalid input or a blocked password returns `400 VALIDATION_ERROR`. A registered email returns `409 CONFLICT`. A missing `DATABASE_URL` returns `503 DATABASE_UNAVAILABLE`.
+
+## Sign in
+
+`POST /api/v1/auth/login` accepts `email` and `password`. Email matching is case-insensitive.
+
+On success, `data` contains `accessToken`, `tokenType` set to `bearer`, and `user` with `id`, `name`, `email`, `role`, and `approvalStatus`. The access token expires after 30 minutes. The booking prototype uses the mock tokens listed above.
+
+Invalid input returns `400 VALIDATION_ERROR`. Incorrect credentials return `401 UNAUTHORIZED`. Missing database or signing-key configuration returns `503`.
 
 ## List bookings
 
