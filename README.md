@@ -41,6 +41,10 @@ On macOS and Linux, use `.venv/bin/python` in the same command. [Registration re
 
 Registration checks passwords against the [Django 5.2 common-password list](https://github.com/django/django/blob/5.2/django/contrib/auth/common-passwords.txt.gz) bundled in `data/`. [Django license](data/django.LICENSE)
 
+### Account sign-in
+
+Set `JWT_SECRET_KEY` in the local `.env` to a secret generated from at least 32 random bytes. `POST /api/v1/auth/login` checks the account password in PostgreSQL and returns an access token that expires after 30 minutes. [Sign-in request and response](API.md#sign-in)
+
 ### Booking prototype
 
 Every booking request must send one of three mock tokens in the `Authorization` header:
