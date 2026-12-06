@@ -7,7 +7,10 @@ from auth import get_booking_owner
 from booking_create import BookingRequest, create_booking
 from booking_delete import router as booking_delete_router
 from booking_read_update import router as booking_read_update_router
+from experiences import router as experience_router
+
 app = FastAPI(title="LocalLens API")
+app.include_router(experience_router)
 app.include_router(booking_delete_router)
 app.include_router(booking_read_update_router)
 @app.exception_handler(HTTPException)
