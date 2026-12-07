@@ -1,8 +1,15 @@
-from itertools import count
-
-from mock_data import bookings
-
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from database import get_db
+from models import Booking, TimeSlot, User
+from booking_helpers import get_booking_user, check_slot, booking_data
+
+router = APIRouter(
+    prefix="/api/v1",
+    tags=["Bookings"]
+)
 
 
 class BookingRequest(BaseModel):
@@ -10,17 +17,52 @@ class BookingRequest(BaseModel):
 
     slotId: int = Field(strict=True, gt=0)
 
-existing_ids = [booking["id"] for booking in bookings]
-next_booking_id = count(max(existing_ids, default=0) + 1)
 
+# Create a new booking
+@router.post("/bookings", status_code=201)
+def create_booking(
+    data: BookingRequest,
+    user: User = Depends(get_booking_user),
+    db: Session = Depends(get_db)
+):
+    if user.role != "customer":
+        raise HTTPException(
+            status_code=403,
+            detail="Only customers can create bookings"
+        )
 
-def create_booking(slot_id: int, owner_id: str):
-    booking = {
-        "id": next(next_booking_id),
-        "slotId": slot_id,
-        "ownerId": owner_id,
-        "status": "confirmed",
+    slot = db.query(TimeSlot).filter(
+        TimeSlot.id == data.slotId
+    ).with_for_update().first()
+
+    check_slot(db, slot)
+
+    existing = db.query(Booking).filter(
+        Booking.customer_id == user.id,
+        Booking.slot_id == slot.id,
+        Booking.status == "confirmed"
+    ).first()
+
+    if existing is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="You already booked this time slot"
+        )
+
+    booking = Booking(
+        customer_id=user.id,
+        slot_id=slot.id,
+        status="confirmed"
+    )
+
+    slot.remaining_places -= 1
+
+    db.add(booking)
+    db.commit()
+    db.refresh(booking)
+
+    return {
+        "success": True,
+        "message": "Booking created.",
+        "data": booking_data(booking)
     }
-
-    bookings.append(booking)
-    return booking
