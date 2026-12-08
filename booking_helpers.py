@@ -1,37 +1,16 @@
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException
-from sqlalchemy.orm import Session
 
-from auth import get_current_user
-from database import get_db
-from models import User, Booking, TimeSlot, Experience
+from auth import get_authenticated_user
+from models import User, Booking, Experience
 
 
-# Find the current database user
+# Gets the authenticated database user
 def get_booking_user(
-    user: dict = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    user: User = Depends(get_authenticated_user)
 ):
-    try:
-        user_id = int(user["id"])
-    except (ValueError, TypeError, KeyError):
-        raise HTTPException(
-            status_code=403,
-            detail="A registered account is required"
-        )
-
-    current_user = db.query(User).filter(
-        User.id == user_id
-    ).first()
-
-    if current_user is None:
-        raise HTTPException(
-            status_code=403,
-            detail="User not found"
-        )
-
-    return current_user
+    return user
 
 
 # Find a booking by ID

@@ -7,45 +7,22 @@ from sqlalchemy.exc import IntegrityError
 from database import get_db
 from models import Experience, User, TimeSlot
 from experience_schemas import ExperienceCreate
-from auth import get_current_user
+from auth import get_authenticated_user
 
 router = APIRouter(
     prefix="/api/v1/experiences",
     tags=["Experiences"]
 )
 
-
-# Checks if the current user is an approved host
-def get_host(
-    user=Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    try:
-        user_id = int(user["id"])
-    except (ValueError, TypeError, KeyError):
-        raise HTTPException(
-            status_code=403,
-            detail="A registered host account is required"
-        )
-
-    host = db.query(User).filter(
-        User.id == user_id
-    ).first()
-
-    if host is None:
-        raise HTTPException(
-            status_code=403,
-            detail="Host account not found"
-        )
-
-    if host.role != "host" or host.approval_status != "approved":
+# Checks if the user is an approved host
+def get_host(user: User = Depends(get_authenticated_user)):
+    if user.role != "host" or user.approval_status != "approved":
         raise HTTPException(
             status_code=403,
             detail="Only approved hosts can manage experiences"
         )
 
-    return host
-
+    return user
 
 # Get all approved experiences with filters
 @router.get("")

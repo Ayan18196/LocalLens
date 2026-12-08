@@ -6,3 +6,6 @@ sqlalchemy
 psycopg[binary]
 alembic
 python-dotenv
+email-validator
+pwdlib[argon2]
+PyJWT>=2.10.1,<3
