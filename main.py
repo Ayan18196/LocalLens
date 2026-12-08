@@ -9,6 +9,8 @@ from booking_delete import router as booking_delete_router
 from booking_read_update import router as booking_read_update_router
 from experiences import router as experience_router
 from slots import router as slot_router
+from host_dashboard import router as host_router
+from reviews import router as review_router
 
 app = FastAPI(title="LocalLens API")
 
@@ -17,7 +19,8 @@ app.include_router(slot_router)
 app.include_router(booking_create_router)
 app.include_router(booking_delete_router)
 app.include_router(booking_read_update_router)
-
+app.include_router(host_router)
+app.include_router(review_router)
 
 @app.exception_handler(HTTPException)
 async def handle_http_error(_request, error: HTTPException):
