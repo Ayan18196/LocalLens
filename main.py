@@ -12,6 +12,8 @@ from slots import router as slot_router
 from host_dashboard import router as host_router
 from reviews import router as review_router
 from auth import router as auth_router
+from monitoring import router as monitoring_router
+from monitoring import monitor_requests
 
 app = FastAPI(title="LocalLens API")
 
@@ -23,6 +25,9 @@ app.include_router(booking_read_update_router)
 app.include_router(host_router)
 app.include_router(review_router)
 app.include_router(auth_router)
+app.include_router(monitoring_router)
+
+app.middleware("http")(monitor_requests)
 
 @app.exception_handler(HTTPException)
 async def handle_http_error(_request, error: HTTPException):
