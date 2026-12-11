@@ -61,7 +61,7 @@ def check_slot(db, slot):
             detail="Experience not available"
         )
 
-    if slot.start_time <= datetime.now(timezone.utc):
+    if slot.start_time.replace(tzinfo=slot.start_time.tzinfo or timezone.utc) <= datetime.now(timezone.utc):
         raise HTTPException(
             status_code=400,
             detail="This time slot has already started"

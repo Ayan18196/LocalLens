@@ -45,7 +45,7 @@ def delete_booking(
             detail="Time slot not found"
         )
 
-    if slot.start_time <= datetime.now(timezone.utc):
+    if slot.start_time.replace(tzinfo=slot.start_time.tzinfo or timezone.utc) <= datetime.now(timezone.utc):
         raise HTTPException(
             status_code=400,
             detail="Cannot cancel a booking that has started"
