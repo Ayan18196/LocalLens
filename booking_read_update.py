@@ -115,7 +115,7 @@ def update_booking(
             detail="Original time slot not found"
         )
 
-    if old_slot.start_time <= datetime.now(timezone.utc):
+    if old_slot.start_time.replace(tzinfo=old_slot.start_time.tzinfo or timezone.utc) <= datetime.now(timezone.utc):
         raise HTTPException(
             status_code=400,
             detail="Cannot update a booking that has started"
