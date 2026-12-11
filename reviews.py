@@ -60,7 +60,7 @@ def create_review(
             detail="Time slot not found"
         )
 
-    if slot.end_time > datetime.now(timezone.utc):
+    if slot.end_time.replace(tzinfo=slot.end_time.tzinfo or timezone.utc) > datetime.now(timezone.utc):
         raise HTTPException(
             status_code=400,
             detail="The experience has not ended yet"

@@ -55,3 +55,49 @@ async def test_ai_alert(reset_monitoring):
     reset_monitoring.assert_awaited_once_with(
         "AI response time (ms)", 6000, 5000
     )
+
+
+def test_metrics_without_token(client):
+    response = client.get("/api/v1/monitoring/metrics")
+    assert response.status_code == 401
+
+
+def test_customer_cannot_view_metrics(client):
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "usera@example.com",
+            "password": "LocalLens-Test-2026!"
+        }
+    )
+
+    assert response.status_code == 200
+    token = response.json()["data"]["accessToken"]
+
+    response = client.get(
+        "/api/v1/monitoring/metrics",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 403
+
+
+def test_admin_can_view_metrics(client):
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "admin@example.com",
+            "password": "LocalLens-Test-2026!"
+        }
+    )
+
+    assert response.status_code == 200
+    token = response.json()["data"]["accessToken"]
+
+    response = client.get(
+        "/api/v1/monitoring/metrics",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 200
+    assert "api_response_time_ms" in response.json()["data"]
