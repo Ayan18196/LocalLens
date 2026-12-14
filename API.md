@@ -27,6 +27,8 @@ A missing or invalid token returns `401 Unauthorized`. A regular user who tries 
 | --- | --- | --- | --- | --- |
 | `POST /api/v1/auth/register` | Public | JSON body with `name`, `email`, `password`, `role` | `201` | `400`, `409`, `503` |
 | `POST /api/v1/auth/login` | Public | JSON body with `email` and `password` | `200` | `400`, `401`, `503` |
+| `GET /api/v1/users/me` | Signed-in customer, host, or admin | Login access token | `200` | `401`, `403`, `503` |
+| `PUT /api/v1/users/me` | Signed-in customer, host, or admin | Login access token and JSON body with `name` | `200` | `400`, `401`, `403`, `503` |
 | `GET /api/v1/bookings` | Signed-in user or admin | Query: `page`, `perPage` | `200` | `400`, `401` |
 | `GET /api/v1/bookings/{id}` | Booking owner or admin | Path: `id` | `200` | `400`, `401`, `403`, `404` |
 | `POST /api/v1/bookings` | Signed-in user or admin | JSON body: `slotId` | `201` | `400`, `401` |
@@ -53,6 +55,12 @@ Invalid input or a blocked password returns `400 VALIDATION_ERROR`. A registered
 On success, `data` contains `accessToken`, `tokenType` set to `bearer`, and `user` with `id`, `name`, `email`, `role`, and `approvalStatus`. The access token expires after 30 minutes. The booking prototype uses the mock tokens listed above.
 
 Invalid input returns `400 VALIDATION_ERROR`. Incorrect credentials return `401 UNAUTHORIZED`. Missing database or signing-key configuration returns `503`.
+
+## View or edit your profile
+
+Send your login access token as a Bearer token in the `Authorization` header. `GET /api/v1/users/me` returns the account identified by that token. The response includes `id`, `name`, `email`, `role`, and `approvalStatus` in `data`.
+
+`PUT /api/v1/users/me` accepts a JSON body with only `name`. The name must contain 1 to 100 characters after trimming surrounding whitespace. The response contains the updated profile in `data`. A blank name or extra field returns `400 VALIDATION_ERROR`.
 
 ## List bookings
 

@@ -40,6 +40,12 @@ with gzip.open(password_list, "rt", encoding="utf-8") as password_file:
     COMMON_PASSWORDS = frozenset(line.strip() for line in password_file)
 
 
+AccountName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=100, pattern=r"^[^\x00]+$"
+    ),
+]
 class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -56,12 +62,7 @@ class LoginRequest(BaseModel):
 
 
 class RegistrationRequest(LoginRequest):
-    name: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True, min_length=1, max_length=100, pattern=r"^[^\x00]+$"
-        ),
-    ]
+    name: AccountName
     password: SecretStr = Field(min_length=15, max_length=128)
     role: Literal["customer", "host"]
 
@@ -157,6 +158,14 @@ def get_authenticated_user(
     return user
 
 
+def account_data(user: User) -> dict:
+    return {
+        "id": user.id,
+        "name": user.name,
+        "email": user.email,
+        "role": user.role,
+        "approvalStatus": user.approval_status,
+    }
 @router.post("/register", status_code=201)
 def register(request: RegistrationRequest, db: Annotated[Session, Depends(get_db)]):
     approval_status = "pending" if request.role == "host" else "approved"
@@ -234,12 +243,6 @@ def login(
         "data": {
             "accessToken": access_token,
             "tokenType": "bearer",
-            "user": {
-                "id": user.id,
-                "name": user.name,
-                "email": user.email,
-                "role": user.role,
-                "approvalStatus": user.approval_status,
-            },
+            "user": account_data(user),
         },
     }
