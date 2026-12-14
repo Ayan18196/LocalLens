@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from fastapi import Depends, HTTPException
 
 from auth import get_authenticated_user
+from experiences import public_experiences
 from models import User, Booking, Experience
 
 
@@ -50,9 +51,8 @@ def check_slot(db, slot):
             detail="Time slot not found"
         )
 
-    experience = db.query(Experience).filter(
-        Experience.id == slot.experience_id,
-        Experience.approval_status == "approved"
+    experience = public_experiences(db).filter(
+        Experience.id == slot.experience_id
     ).first()
 
     if experience is None:

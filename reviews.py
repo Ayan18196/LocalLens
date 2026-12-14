@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from database import get_db
 from models import Review, Booking, TimeSlot, Experience, User
 from booking_helpers import get_booking_user
+from experiences import public_experiences
 from review_schemas import ReviewCreate
 
 router = APIRouter(
@@ -108,10 +109,7 @@ def get_reviews(
     id: int,
     db: Session = Depends(get_db)
 ):
-    experience = db.query(Experience).filter(
-        Experience.id == id,
-        Experience.approval_status == "approved"
-    ).first()
+    experience = public_experiences(db).filter(Experience.id == id).first()
 
     if experience is None:
         raise HTTPException(

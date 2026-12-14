@@ -24,6 +24,13 @@ def get_host(user: User = Depends(get_authenticated_user)):
 
     return user
 
+def public_experiences(db: Session):
+    return db.query(Experience).join(User, User.id == Experience.host_id).filter(
+        Experience.approval_status == "approved",
+        User.role == "host",
+        User.approval_status == "approved",
+    )
+
 # Get all approved experiences with filters
 @router.get("")
 def get_experiences(
@@ -38,9 +45,7 @@ def get_experiences(
     per_page: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db)
 ):
-    query = db.query(Experience).filter(
-        Experience.approval_status == "approved"
-    )
+    query = public_experiences(db)
 
     if search:
         query = query.filter(
@@ -116,10 +121,7 @@ def get_experience(
     id: int,
     db: Session = Depends(get_db)
 ):
-    experience = db.query(Experience).filter(
-        Experience.id == id,
-        Experience.approval_status == "approved"
-    ).first()
+    experience = public_experiences(db).filter(Experience.id == id).first()
 
     if experience is None:
         raise HTTPException(
@@ -166,9 +168,10 @@ def update_experience(
     host: User = Depends(get_host),
     db: Session = Depends(get_db)
 ):
+    # Lock the listing so an edit always sends it back for approval.
     experience = db.query(Experience).filter(
         Experience.id == id
-    ).first()
+    ).with_for_update().first()
 
     if experience is None:
         raise HTTPException(
