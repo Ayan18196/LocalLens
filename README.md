@@ -114,7 +114,7 @@ Users provide their interests, preferred location, budget, travel dates, and ava
 
 The system uses available experiences and time slots from the database to generate personalized recommendations and itineraries.
 
-AI outputs are validated before being returned to users. If the external AI service fails, the application displays a controlled error message.
+LocalLens validates AI results before showing them. When Gemini fails, the planner can show recommendations or a basic itinerary made from available LocalLens slots. The planner labels these results. See [AI evaluation](AI_EVALUATION.md) for live measurements and simulated failure tests.
 
 ## Monitoring and Alerting
 

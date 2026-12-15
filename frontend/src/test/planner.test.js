@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { toTripPayload } from "../api/ai.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createItinerary, getItinerary, getRecommendations, toTripPayload } from "../api/ai.js";
+import * as client from "../api/client.js";
 import { getDb } from "../api/mock/db.js";
 import { mockRequest, resetDb } from "../api/mock/index.js";
 import { bakuDateKey } from "../utils/format.js";
@@ -22,6 +23,24 @@ describe("AI planner form", () => {
     expect(validateTripForm(ok, "2027-01-01")).toEqual({});
     const bad = validateTripForm({ ...ok, location: " ", budget: "-1", endDate: "2027-01-09", hoursPerDay: "25" }, "2027-01-01");
     expect(Object.keys(bad).sort()).toEqual(["budget", "endDate", "hoursPerDay", "location"]);
+  });
+});
+
+describe("AI fallback replies", () => {
+  it("keeps the fallback label for suggestions and saved itineraries", async () => {
+    const form = { ...trip(), hoursPerDay: 8 };
+    const plan = { id: 5, days: [], estimatedCost: 0, source: "fallback" };
+    const api = vi.spyOn(client, "api")
+      .mockResolvedValueOnce({ data: [], meta: { source: "fallback" } })
+      .mockResolvedValueOnce({ data: plan })
+      .mockResolvedValueOnce({ data: plan });
+    try {
+      expect(await getRecommendations(form)).toEqual({ items: [], fallback: true });
+      expect(await createItinerary(form)).toMatchObject({ id: 5, fallback: true });
+      expect(await getItinerary(5)).toMatchObject({ id: 5, fallback: true });
+    } finally {
+      api.mockRestore();
+    }
   });
 });
 

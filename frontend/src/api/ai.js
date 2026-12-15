@@ -28,6 +28,7 @@ async function withDetails(plan) {
   return {
     id: plan.id,
     estimatedCost: Number(plan.estimatedCost) || 0,
+    fallback: plan.source === "fallback",
     days: days.map((d) => ({
       date: d.date,
       activities: d.activities.map((a) => ({
@@ -44,7 +45,10 @@ export async function getRecommendations(form) {
   const json = await api("/recommendations", { method: "POST", body: toTripPayload(form) });
   const list = json.data || [];
   const experiences = await experiencesById(list.map((r) => r.experienceId));
-  return list.map((r) => ({ ...r, experience: experiences[r.experienceId] }));
+  return {
+    items: list.map((r) => ({ ...r, experience: experiences[r.experienceId] })),
+    fallback: json.meta?.source === "fallback",
+  };
 }
 
 // POST /itineraries: saves a plan and returns { id, days, estimatedCost }.

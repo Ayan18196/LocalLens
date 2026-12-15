@@ -9,7 +9,7 @@ from ai_schemas import MAX_CATALOG_SLOTS, ItinerarySlots, Recommendations, TripP
 from auth import get_authenticated_user
 from database import get_db
 from experiences import public_experiences
-from gemini import generate_json
+from gemini import GeminiRequestFailed, generate_json
 from models import Experience, Itinerary, TimeSlot, User
 router = APIRouter(prefix="/api/v1", tags=["AI planning"])
 BAKU = ZoneInfo("Asia/Baku")
@@ -59,7 +59,7 @@ def available_slots(db, preferences, slot_ids=None):
 def ask_gemini(db, preferences, instructions, response_model):
     options = available_slots(db, preferences)
     if not options:
-        return None, options
+        return None, options, False
     catalog = jsonable_encoder({
         "preferences": preferences,
         "currency": "AZN",
@@ -67,8 +67,19 @@ def ask_gemini(db, preferences, instructions, response_model):
     })
     # Release the database connection while waiting for Gemini.
     db.rollback()
-    result = run(generate_json, instructions, catalog, response_model)
-    return result, available_slots(db, preferences, list(options))
+    try:
+        result = run(generate_json, instructions, catalog, response_model)
+    except GeminiRequestFailed:
+        return None, available_slots(db, preferences, list(options)), True
+    return result, available_slots(db, preferences, list(options)), False
+def rank_fallback_slots(options, preferences):
+    interests = {interest.casefold() for interest in preferences.interests}
+    ranked = []
+    for slot in options.values():
+        description = f"{slot['title']} {slot['category']} {slot['description']}".casefold()
+        matches = sum(interest in description for interest in interests)
+        ranked.append((matches, slot))
+    return sorted(ranked, key=lambda item: (-item[0], item[1]["price"], item[1]["startAt"]))
 def time_by_day(start, end):
     durations = {}
     while start.date() < end.date():
@@ -78,11 +89,12 @@ def time_by_day(start, end):
     if start < end:
         durations[start.date()] = end - start
     return durations
-def make_plan(slot_ids, options, preferences):
+def make_plan(slot_ids, options, preferences, *, distinct_experiences=False):
     slots = [options[slot_id] for slot_id in dict.fromkeys(slot_ids) if slot_id in options]
     slots.sort(key=lambda slot: slot["startAt"])
     days = {}
     time_used = {}
+    selected_experiences = set()
     total = Decimal("0")
     time_limit = daily_time_limit(preferences)
     previous_end = None
@@ -90,6 +102,9 @@ def make_plan(slot_ids, options, preferences):
         start = slot["startAt"]
         end = slot["endAt"]
         price = slot["price"]
+        experience_id = slot["experienceId"]
+        if distinct_experiences and experience_id in selected_experiences:
+            continue
         if previous_end is not None and start < previous_end:
             continue
         if total + price > preferences.budget:
@@ -101,12 +116,13 @@ def make_plan(slot_ids, options, preferences):
             time_used[day] = time_used.get(day, timedelta()) + duration
         activities = days.setdefault(start.date().isoformat(), [])
         activities.append({
-            "experienceId": slot["experienceId"],
+            "experienceId": experience_id,
             "slotId": slot["slotId"],
             "startAt": start.isoformat(),
             "endAt": end.isoformat(),
             "estimatedCost": float(price),
         })
+        selected_experiences.add(experience_id)
         total += price
         previous_end = end
     return {
@@ -115,13 +131,23 @@ def make_plan(slot_ids, options, preferences):
     }
 @router.post("/recommendations", dependencies=[Depends(get_authenticated_user)])
 def recommend_experiences(preferences: TripPreferences, db: Session = Depends(get_db)):
-    result, options = ask_gemini(
+    result, options, fallback = ask_gemini(
         db, preferences,
         "Recommend experiences from the provided slots based on the trip preferences. "
         "Use only listed experience IDs and give one short reason per experience.",
         Recommendations,
     )
     data = []
+    if fallback:
+        seen = set()
+        for matches, slot in rank_fallback_slots(options, preferences):
+            experience_id = slot["experienceId"]
+            if experience_id in seen:
+                continue
+            seen.add(experience_id)
+            reason = "Matches your interests and fits your budget." if matches else "Available in your area and within budget."
+            data.append({"experienceId": experience_id, "reason": reason})
+        return {"success": True, "data": data, "meta": {"source": "fallback"}}
     if result is not None:
         available_ids = {slot["experienceId"] for slot in options.values()}
         for recommendation in result.recommendations:
@@ -136,14 +162,21 @@ def create_itinerary(
     db: Session = Depends(get_db),
 ):
     owner_id = user.id
-    result, options = ask_gemini(
+    result, options, fallback = ask_gemini(
         db, preferences,
         "Choose slot IDs for a daily itinerary that fits the interests, total trip budget, "
         "and available hours per day. Use listed slots and avoid overlapping activities.",
         ItinerarySlots,
     )
-    slot_ids = result.slotIds if result is not None else []
-    plan = make_plan(slot_ids, options, preferences)
+    if fallback:
+        ranked = rank_fallback_slots(options, preferences)
+        matched_ids = [slot["slotId"] for matches, slot in ranked if matches]
+        slot_ids = matched_ids or list(options)
+    else:
+        slot_ids = result.slotIds if result is not None else []
+    plan = make_plan(slot_ids, options, preferences, distinct_experiences=fallback)
+    if fallback:
+        plan["source"] = "fallback"
     itinerary = Itinerary(owner_id=owner_id, preferences=preferences.model_dump(mode="json"), plan=plan)
     db.add(itinerary)
     db.flush()

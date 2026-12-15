@@ -137,8 +137,11 @@ export default function TripPlanner() {
       <section className="planner-results" aria-live="polite">
         {busy && <Loading label={busy === "load" ? "Opening your plan…" : "Asking the AI planner… this can take a few seconds."} />}
         {!busy && <ErrorMessage error={error} />}
+        {!busy && result?.data.fallback && (
+          <p className="alert alert-info">Gemini is unavailable. The planner is using available LocalLens listings.</p>
+        )}
         {!busy && result?.kind === "plan" && <Itinerary plan={result.data} />}
-        {!busy && result?.kind === "ideas" && <Ideas items={result.data} />}
+        {!busy && result?.kind === "ideas" && <Ideas items={result.data.items} />}
       </section>
     </>
   );

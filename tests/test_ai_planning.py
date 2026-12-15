@@ -57,6 +57,7 @@ def provider(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", token_hex(32))
     monkeypatch.setenv("GEMINI_MODEL", "gemini-4-hydrogen")
     monkeypatch.setattr(gemini, "check_alert", AsyncMock())
+    monkeypatch.setattr(gemini, "sleep", AsyncMock())
     client_class = httpx.AsyncClient
     state = {"status": 200, "result": {}, "requests": [], "notifications": []}
     def respond(request):
@@ -66,8 +67,10 @@ def provider(monkeypatch):
         state["requests"].append(json.loads(request.content))
         if state.get("timed_out"):
             raise httpx.ReadTimeout("provider details", request=request)
-        if state["status"] != 200:
-            return httpx.Response(state["status"], json={"error": "provider details"})
+        statuses = state.get("statuses", [])
+        status = statuses.pop(0) if statuses else state["status"]
+        if status != 200:
+            return httpx.Response(status, json={"error": "provider details"})
         if "before_response" in state:
             state["before_response"]()
         return httpx.Response(200, json={
@@ -133,15 +136,41 @@ def test_planning_needs_login_and_valid_dates(client, headers, trip, provider):
     trip["startDate"], trip["endDate"] = trip["endDate"], trip["startDate"]
     assert client.post(ITINERARIES, headers=headers, json=trip).status_code == 400
     assert provider["requests"] == []
-@pytest.mark.parametrize("status", [200, 429])
-def test_gemini_failures_return_a_safe_error(client, headers, trip, provider, status):
+@pytest.mark.parametrize("status, attempts", [(200, 1), (400, 1), (429, 3), (503, 3)])
+def test_gemini_failures_return_a_safe_itinerary(client, headers, trip, provider, status, attempts):
     provider["status"] = status
     provider["result"] = {"slotIds": ["invalid"]}
-    response = client.post(ITINERARIES, headers=headers, json=trip)
-    assert response.status_code == 503
-    assert response.json()["error"]["code"] == "AI_UNAVAILABLE"
+    response = client.post(ITINERARIES, headers=headers, json={**trip, "budget": 25})
+    assert response.status_code == 201
+    plan = response.json()["data"]
+    assert plan["source"] == "fallback"
+    assert plan["estimatedCost"] == 25
+    activities = [activity for day in plan["days"] for activity in day["activities"]]
+    assert [activity["slotId"] for activity in activities] == [201]
+    path = f"{ITINERARIES}/{plan['id']}"
+    assert client.get(path, headers=headers).json()["data"] == plan
+    assert client.get(path, headers=login(client, "userb@example.com")).status_code == 404
+    assert len(provider["requests"]) == attempts
     assert "provider details" not in response.text
-    gemini.check_alert.assert_awaited_once()
+    gemini.check_alert.assert_awaited_once_with("Gemini request errors", 1, 0, until_recovery=True)
+def test_gemini_recovers_on_the_second_retry(client, headers, trip, provider):
+    provider["statuses"] = [503, 429, 200]
+    provider["result"] = {"recommendations": [{"experienceId": 1, "reason": "Matches your interest."}]}
+    response = client.post(RECOMMENDATIONS, headers=headers, json=trip)
+    assert response.status_code == 200
+    assert response.json() == {"success": True, "data": provider["result"]["recommendations"]}
+    assert len(provider["requests"]) == 3
+    assert gemini.sleep.await_count == 2
+    assert gemini.sleep.await_args_list[0].args[0] < gemini.sleep.await_args_list[1].args[0]
+    gemini.check_alert.assert_awaited_once_with("Gemini request errors", 0, 0, until_recovery=True)
+def test_fallback_recommendations_use_available_catalog(client, headers, trip, provider):
+    provider["status"] = 503
+    response = client.post(RECOMMENDATIONS, headers=headers, json=trip)
+    assert response.status_code == 200
+    assert response.json()["meta"] == {"source": "fallback"}
+    assert response.json()["data"] == [{"experienceId": 1, "reason": "Matches your interests and fits your budget."}]
+    assert len(provider["requests"]) == 3
+    assert "provider details" not in response.text
 @pytest.mark.parametrize("setting", ["GEMINI_API_KEY", "GEMINI_MODEL"])
 def test_planning_requires_gemini_settings(client, headers, trip, provider, monkeypatch, setting):
     monkeypatch.delenv(setting)
@@ -159,22 +188,24 @@ def test_gemini_timeout_alerts_again_only_after_recovery(client, headers, trip, 
     caplog.set_level(logging.INFO)
     provider["timed_out"] = True
     first = client.post(ITINERARIES, headers=headers, json=trip)
-    assert first.status_code == 503
-    assert first.json()["error"]["code"] == "AI_UNAVAILABLE"
+    assert first.status_code == 201
+    assert first.json()["data"]["source"] == "fallback"
+    assert len(provider["requests"]) == 3
     assert "provider details" not in first.text
     assert len(provider["notifications"]) == 1
     assert "Gemini request errors" in provider["notifications"][0]["text"]
     monitoring.last_alerts["Gemini request errors"] -= 61
     repeat = client.post(ITINERARIES, headers=headers, json=trip)
-    assert repeat.status_code == 503
+    assert repeat.json()["data"]["source"] == "fallback"
     assert len(provider["notifications"]) == 1
     provider["timed_out"] = False
     provider["result"] = {"slotIds": [201]}
     recovered = client.post(ITINERARIES, headers=headers, json=trip)
     assert recovered.status_code == 201
+    assert "source" not in recovered.json()["data"]
     provider["timed_out"] = True
     failed_again = client.post(ITINERARIES, headers=headers, json=trip)
-    assert failed_again.status_code == 503
+    assert failed_again.json()["data"]["source"] == "fallback"
     assert len(provider["notifications"]) == 2
     assert "Gemini request errors" in caplog.text
     assert "provider details" not in caplog.text
