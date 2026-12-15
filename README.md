@@ -93,6 +93,19 @@ The app starts with four bookings in `mock_data.py`. Bookings `101` and `102` be
 
 The bookings are stored in memory. When the server restarts, it reloads the original mock data and any changes from the previous run are lost.
 
+## Frontend (React)
+
+The user interface is in the `frontend/` folder (React with Vite, plain CSS). With Node.js 20 or newer:
+
+```powershell
+cd frontend
+copy .env.example .env
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. With `VITE_USE_FIXTURES=true` in `frontend/.env` the app runs on built-in demo data, without the backend. Set it to `false` to use the FastAPI backend at `VITE_API_BASE_URL`. Run the frontend tests with `npm test`. See [frontend/README.md](frontend/README.md) for the demo accounts, deployment and a user guide.
+
 ## API examples and demo
 
 - [API documentation and example requests](API.md)
