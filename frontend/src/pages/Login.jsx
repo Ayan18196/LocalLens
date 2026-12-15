@@ -56,7 +56,7 @@ export default function Login() {
         {USE_FIXTURES && (
           <details className="demo-accounts">
             <summary>Demo accounts (demo data mode)</summary>
-            <p className="small">Password for all: <code>baku-demo-password</code></p>
+            
             <ul className="small">
               <li>Customer: <code>fatima@locallens.az</code> / <code>fatima123</code></li>
               <li>Host: <code>ayan@locallens.az</code> / <code>ayan123</code></li>
