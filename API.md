@@ -27,6 +27,9 @@ A missing or invalid token returns `401 Unauthorized`. A regular user who tries 
 | --- | --- | --- | --- | --- |
 | `POST /api/v1/auth/register` | Public | JSON body with `name`, `email`, `password`, `role` | `201` | `400`, `409`, `503` |
 | `POST /api/v1/auth/login` | Public | JSON body with `email` and `password` | `200` | `400`, `401`, `503` |
+| `POST /api/v1/recommendations` | Signed in | Login access token and trip preferences | `200` | `400`, `401`, `503` |
+| `POST /api/v1/itineraries` | Signed in | Login access token and trip preferences | `201` | `400`, `401`, `503` |
+| `GET /api/v1/itineraries/{id}` | Itinerary owner | Login access token and itinerary ID | `200` | `400`, `401`, `404`, `503` |
 | `GET /api/v1/admin/hosts` | Admin | Login access token | `200` | `401`, `403`, `503` |
 | `PUT /api/v1/admin/hosts/{id}/approval` | Admin | Login access token and JSON body with `approvalStatus` | `200` | `400`, `401`, `403`, `404`, `503` |
 | `GET /api/v1/admin/experiences` | Admin | Login access token | `200` | `401`, `403`, `503` |
@@ -71,6 +74,16 @@ Use the corresponding `PUT` route to set `approvalStatus` to `approved` or `reje
 Send your login access token as a Bearer token in the `Authorization` header. `GET /api/v1/users/me` returns the account identified by that token. The response includes `id`, `name`, `email`, `role`, and `approvalStatus` in `data`.
 
 `PUT /api/v1/users/me` accepts a JSON body with only `name`. The name must contain 1 to 100 characters after trimming surrounding whitespace. The response contains the updated profile in `data`. A blank name or extra field returns `400 VALIDATION_ERROR`.
+
+## AI trip planning
+
+Send your login access token as a Bearer token in the `Authorization` header. Both planning requests accept `interests` (a list of strings), `location`, `budget`, `startDate`, `endDate`, and `availableHoursPerDay`. The budget is the total for the trip in AZN. Dates and daily hours use Baku time.
+
+`POST /api/v1/recommendations` returns a list of `experienceId` and `reason` pairs. The server considers approved experiences with available slots in the requested location and dates. Recommendations are alternatives, so each must fit the budget individually.
+
+`POST /api/v1/itineraries` saves a plan and returns `id`, `days`, and `estimatedCost` in `data`. Each day has a `date` and an `activities` list. Activities include `experienceId`, `slotId`, `startAt`, `endAt`, and `estimatedCost`. The server checks availability, overlaps, daily hours, and total cost. Use the booking endpoint to reserve a place.
+
+`GET /api/v1/itineraries/{id}` returns the owner's saved plan. When no matching slots are available, recommendations and the itinerary's `days` list are empty. Gemini errors return `503 AI_UNAVAILABLE`.
 
 ## List bookings
 
