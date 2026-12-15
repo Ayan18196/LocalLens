@@ -2,19 +2,11 @@ import { bakuDateKey } from "../../utils/format.js";
 
 const STORAGE_KEY = "locallens.mockDb.v1";
 export const DEMO_PASSWORD = "baku-demo-password";
+const TEAM_DEMO_ACCOUNTS_VERSION = 1;
 const TEAM_DEMO_ACCOUNTS = {
-  1: {
-    name: "Nabati", email: "nabati@locallens.az", password: "nabati123",
-    previousName: "Admin", previousEmail: "admin@locallens.az",
-  },
-  2: {
-    name: "Ayan", email: "ayan@locallens.az", password: "ayan123",
-    previousName: "Rashad Aliyev", previousEmail: "rashad@locallens.az",
-  },
-  5: {
-    name: "Fatima", email: "fatima@locallens.az", password: "fatima123",
-    previousName: "Demo Customer", previousEmail: "customer@locallens.az",
-  },
+  1: { name: "Nabati", email: "nabati@locallens.az", password: "nabati123" },
+  2: { name: "Ayan", email: "ayan@locallens.az", password: "ayan123" },
+  5: { name: "Fatima", email: "fatima@locallens.az", password: "fatima123" },
 };
 
 function bakuIso(dayOffset, hhmm, now) {
@@ -106,7 +98,10 @@ export function seedDb(now = new Date()) {
     { id: 2, booking_id: 4, rating: 4, comment: "Delicious food and a very warm host.", created_at: created },
   ];
 
-  return { users, experiences, time_slots, bookings, reviews, itineraries: [] };
+  return {
+    users, experiences, time_slots, bookings, reviews, itineraries: [],
+    teamAccountsVersion: TEAM_DEMO_ACCOUNTS_VERSION,
+  };
 }
 
 let db = null;
@@ -115,27 +110,17 @@ export function getDb() {
   if (db) return db;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      db = JSON.parse(saved);
-      let changed = false;
-      for (const user of db?.users ?? []) {
+    if (saved) db = JSON.parse(saved);
+    if (db && db.teamAccountsVersion !== TEAM_DEMO_ACCOUNTS_VERSION) {
+      for (const user of db.users) {
         const account = TEAM_DEMO_ACCOUNTS[user.id];
         if (!account) continue;
-        if (user.name === account.previousName) {
-          user.name = account.name;
-          changed = true;
-        }
-        if (user.email === account.previousEmail) {
-          user.email = account.email;
-          changed = true;
-        }
-        const previousAdminPassword = user.id === 1 && user.password_hash === "mock:admin123";
-        if (user.password_hash === `mock:${DEMO_PASSWORD}` || previousAdminPassword) {
-          user.password_hash = `mock:${account.password}`;
-          changed = true;
-        }
+        user.name = account.name;
+        user.email = account.email;
+        user.password_hash = `mock:${account.password}`;
       }
-      if (changed) saveDb();
+      db.teamAccountsVersion = TEAM_DEMO_ACCOUNTS_VERSION;
+      saveDb();
     }
   } catch { db = null; }
   if (!db) { db = seedDb(); saveDb(); }
