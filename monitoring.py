@@ -31,16 +31,20 @@ metrics = {
 last_alerts = {}
 
 
-# Prevents repeated alerts within 60 seconds
-async def check_alert(metric, value, threshold):
+# Prevents repeated alerts for 60 seconds, or until the metric recovers.
+async def check_alert(metric, value, threshold, *, until_recovery=False):
     if value <= threshold:
+        if until_recovery:
+            last_alerts.pop(metric, None)
         return
 
     now = time.monotonic()
 
     if metric in last_alerts:
-        if now - last_alerts[metric] < 60:
+        if until_recovery or now - last_alerts[metric] < 60:
             return
+    if until_recovery:
+        last_alerts[metric] = now
 
     logging.warning(
         "%s: %s exceeded %s",
@@ -49,7 +53,7 @@ async def check_alert(metric, value, threshold):
 
     sent = await send_alert(metric, value, threshold)
 
-    if sent:
+    if sent and not until_recovery:
         last_alerts[metric] = now
 
 
@@ -105,15 +109,11 @@ async def monitor_requests(request: Request, call_next):
 
 
 # Records AI response time
-async def record_ai_response(duration):
+async def record_ai_response(duration, *, failed=False):
     metrics["ai_requests"] += 1
     metrics["ai_response_time_ms"] = duration
-
-    await check_alert(
-        "AI response time (ms)",
-        duration,
-        AI_THRESHOLD
-    )
+    if not failed:
+        await check_alert("AI response time (ms)", duration, AI_THRESHOLD)
 
 # Only admins can view monitoring metrics
 @router.get("/metrics")

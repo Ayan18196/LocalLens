@@ -65,7 +65,9 @@ To use a token in the interactive documentation at `/docs`, click **Authorize** 
 
 ## AI trip planning
 
-Configure `GEMINI_API_KEY` and `GEMINI_MODEL` in the backend `.env`. Choose a [Gemini model that supports structured output](https://aistudio.google.com/docs/models). Apply the database migrations with `alembic upgrade head` before creating itineraries. [AI trip planning API](API.md#ai-trip-planning)
+If you need a backend `.env`, start from `.env.example`. Set `GEMINI_API_KEY` and choose a `GEMINI_MODEL` that [supports structured output](https://aistudio.google.com/docs/models). Keep the key in the backend `.env` or in the backend host's environment variables. Apply the database migrations with `alembic upgrade head` before creating itineraries. [AI trip planning API](API.md#ai-trip-planning)
+
+Gemini request failures and timeouts log a warning and attempt a Telegram alert when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are configured. A successful Gemini response allows a new failure alert.
 
 ## Running the tests
 
