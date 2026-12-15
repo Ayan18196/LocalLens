@@ -2,7 +2,7 @@
 
 React (Vite) and plain CSS interface for LocalLens. Owner: Fatima Baghirli.
 
-Live demo (demo data mode): https://chic-swan-d20eef.netlify.app
+Live demo (demo data mode): https://teal-malasada-527922.netlify.app
 
 ## Run it
 
