@@ -1,140 +1,173 @@
 # LocalLens
 
-LocalLens helps travelers find and book local experiences. This FastAPI prototype uses bookings as its main resource. It also has an HTML greeting page with the team details and endpoint list.
+LocalLens is a web application that helps travelers discover and book local experiences in Baku. Users can explore activities, reserve available time slots, and receive personalized AI-powered travel recommendations and itineraries.
 
-## How to run the project
+## Main Features
 
-Install Python 3 and open the LocalLens project folder in a terminal.
+- User registration and JWT authentication
+- Customer, host, and admin roles
+- Experience browsing and filtering
+- Time slot and booking management
+- Booking cancellation and rescheduling
+- Host dashboard
+- Customer reviews
+- Admin approval management
+- AI-powered recommendations and itinerary planning
+- System, business, and AI monitoring
+- Telegram alerts
 
-**Windows (PowerShell)**
+## Technology Stack
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn main:app --reload
-```
+| Component | Technology |
+|---|---|
+| Frontend | React, Vite |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL |
+| ORM | SQLAlchemy |
+| Database migrations | Alembic |
+| Authentication | JWT, Argon2 |
+| AI | Google Gemini API |
+| Monitoring | Custom monitoring system |
+| Notifications | Telegram Bot API |
+| Testing | Pytest |
 
-**macOS or Linux**
+## Getting Started
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m uvicorn main:app --reload
-```
+### Backend Setup
 
-Keep the server running while you open these pages:
-
-- [API greeting page](http://127.0.0.1:8000/api/v1/greeting)
-- [Interactive API documentation](http://127.0.0.1:8000/docs)
-
-## Authentication
-
-### Account registration
-
-`POST /api/v1/auth/register` creates a customer or host account in PostgreSQL. Set `DATABASE_URL` in a local `.env` using `.env.example` as a template. On a fresh local development database, create the `users` table from the existing model after installing the requirements:
-
-```powershell
-.\.venv\Scripts\python.exe -c "from models import User; from database import engine; User.__table__.create(engine, checkfirst=True)"
-```
-
-On macOS and Linux, use `.venv/bin/python` in the same command. [Registration request and response](API.md#register-an-account)
-
-Registration checks passwords against the [Django 5.2 common-password list](https://github.com/django/django/blob/5.2/django/contrib/auth/common-passwords.txt.gz) bundled in `data/`. [Django license](data/django.LICENSE)
-
-### Account sign-in
-
-Set `JWT_SECRET_KEY` in the local `.env` to a secret generated from at least 32 random bytes. `POST /api/v1/auth/login` checks the account password in PostgreSQL and returns an access token that expires after 30 minutes. [Sign-in request and response](API.md#sign-in)
-
-### Booking prototype
-
-Every booking request must send one of three mock tokens in the `Authorization` header:
-
-```http
-Authorization: Bearer user-a-token
-```
-
-| Account | Token | Access |
-| --- | --- | --- |
-| User A | `user-a-token` | Only User A's bookings |
-| User B | `user-b-token` | Only User B's bookings |
-| Admin | `admin-token` | All bookings |
-
-A missing or wrong token returns `401 Unauthorized`. A regular user who tries to view or change another user's booking gets `403 Forbidden`.
-
-To use a token in the interactive documentation at `/docs`, click **Authorize** and paste only the token, for example `user-a-token`.
-
-## AI trip planning
-
-If you need a backend `.env`, start from `.env.example`. Set `GEMINI_API_KEY` and choose a `GEMINI_MODEL` that [supports structured output](https://aistudio.google.com/docs/models). Keep the key in the backend `.env` or in the backend host's environment variables. Apply the database migrations with `alembic upgrade head` before creating itineraries. [AI trip planning API](API.md#ai-trip-planning)
-
-Gemini request failures and timeouts log a warning and attempt a Telegram alert when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are configured. A successful Gemini response allows a new failure alert.
-
-## Running the tests
-
-With the virtual environment set up as above, run:
-
-**Windows (PowerShell)**
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
-```
-
-**macOS or Linux**
+Clone the repository:
 
 ```bash
-.venv/bin/python -m pytest -v
+git clone https://github.com/Ayan18196/LocalLens.git
+cd LocalLens
 ```
 
-The tests in `test_bookings.py` cover listing with pagination, viewing and updating bookings, validation errors, missing and invalid tokens, access to another user's booking, and admin access. Each test starts from the original mock data.
-
-## Mock data
-
-The app starts with four bookings in `mock_data.py`. Bookings `101` and `102` belong to User A. Bookings `103` and `104` belong to User B. Use ID `999` to test a booking that does not exist on a fresh run.
-
-The bookings are stored in memory. When the server restarts, it reloads the original mock data and any changes from the previous run are lost.
-
-## Frontend (React)
-
-The user interface is in the `frontend/` folder (React with Vite, plain CSS). With Node.js 20 or newer:
+Create a virtual environment and install dependencies:
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Create a PostgreSQL database and configure a local `.env` file using `.env.example` as a template.
+
+Configure the database connection, JWT secret, Gemini API credentials, and Telegram credentials.
+
+Apply database migrations:
+
+```bash
+python -m alembic upgrade head
+```
+
+Start the backend:
+
+```bash
+python -m uvicorn main:app --reload
+```
+
+API documentation: http://127.0.0.1:8000/docs
+
+### Frontend Setup
+
+Open another terminal:
+
+```bash
 cd frontend
-copy .env.example .env
 npm install
+```
+
+Create a frontend `.env` file:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
+VITE_USE_FIXTURES=false
+```
+
+Start the frontend:
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:5173. With `VITE_USE_FIXTURES=true` in `frontend/.env` the app runs on built-in demo data, without the backend. Set it to `false` to use the FastAPI backend at `VITE_API_BASE_URL`. Run the frontend tests with `npm test`. See [frontend/README.md](frontend/README.md) for the demo accounts, deployment and a user guide.
+Open http://localhost:5173.
 
-## API examples and demo
+### Demo Data
 
-- [API documentation and example requests](API.md)
-- [LocalLens API Postman collection](postman/collections/LocalLens%20API/)
-- YouTube demo: https://www.youtube.com/watch?v=AX46yOZjQWc
+Create an approved host account before running the demo data script. The script currently expects the host account `host@example.com`.
 
-## Team contributions
-
-| Team member | Work |
-| --- | --- |
-| Ayan Isgandarova | Set up FastAPI and the mock booking data, built the create-booking endpoint and its validation, and made the HTML greeting page. |
-| Fatima Baghirli | Booking list, booking details, booking updates, pagination, the JSON error format, tests, README instructions, API documentation for her endpoints, and the demo video. |
-| Nabati Hidayatov | Mock Bearer tokens, booking access checks, and the delete-booking endpoint. |
-
-## Git contributions
-
-Output of `git shortlog -sn --all`:
-
-```text
-    20	Ayan18196
-    15	Fatima Baghirli
-     3	Nabati Hidayatov
-     1	Nabati-Hidayatov
-     1	fatimamb-blip
+```bash
+python seed_demo.py
 ```
 
-Some people appear twice because their Git name was set differently on some commits:
+The script provides sample experiences and available time slots for demonstration purposes.
 
-- `Fatima Baghirli` and `fatimamb-blip` are both Fatima Baghirli.
-- `Nabati Hidayatov` and `Nabati-Hidayatov` are both Nabati Hidayatov.
+## System Architecture
 
-See [CONTRIBUTORS.md](CONTRIBUTORS.md) for each member's student ID and responsibilities.
+The React frontend communicates with the FastAPI backend through REST API endpoints. The backend validates requests, checks user permissions, and manages persistent data through PostgreSQL.
+
+The Gemini API is accessed exclusively from the backend. Monitoring collects system, business, and AI metrics and sends Telegram notifications when configured thresholds are exceeded.
+
+## AI Trip Planning
+
+Users provide their interests, preferred location, budget, travel dates, and available hours.
+
+The system uses available experiences and time slots from the database to generate personalized recommendations and itineraries.
+
+AI outputs are validated before being returned to users. If the external AI service fails, the application displays a controlled error message.
+
+## Monitoring and Alerting
+
+| Metric | Threshold | Reason |
+|---|---|---|
+| API response time | 2000 ms | Detect slow API responses. |
+| Booking failure rate | 20% | Detect problems affecting reservations. |
+| AI response time | 5000 ms | Detect slow AI requests. |
+| Gemini request errors | Greater than 0 | Detect external AI service failures. |
+
+Monitoring metrics are accessible only to administrators.
+
+Telegram notifications include the metric, current value, and threshold.
+
+See `ALERT_RESPONSE.md` for incident response procedures.
+
+## Automated Testing
+
+Run all automated tests:
+
+```bash
+python -m pytest -q
+```
+
+The latest verified test run completed with 92 passed tests.
+
+Tests cover authentication, permissions, booking operations, validation, experience management, AI planning, and monitoring.
+
+## Security
+
+- Passwords are hashed.
+- Authentication uses JWT access tokens.
+- Permissions are checked on the backend.
+- Database constraints protect data integrity.
+- API keys and secrets are stored outside frontend code.
+
+## Documentation
+
+- `API.md` – API reference
+- `USE_CASES.md` – User scenarios
+- `ALERT_RESPONSE.md` – Alert response procedures
+- `AI_DISCLOSURE.md` – AI tool usage disclosure
+
+## Team Contributions
+
+| Team Member | Responsibilities |
+|---|---|
+| Ayan Isgandarova | Database, experiences, time slots, bookings, reviews, host dashboard, monitoring, Telegram alerting, testing and demo data |
+| Fatima Baghirli | Frontend development, user interface and frontend integration |
+| Nabati Hidayatov | Authentication, user management, admin functionality and AI integration |
+
+ADA University
+
+CSCI 3509 – Introduction to Software Engineering
+
+Team 10 – Fall 2026
