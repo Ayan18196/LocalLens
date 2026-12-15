@@ -63,6 +63,10 @@ A missing or wrong token returns `401 Unauthorized`. A regular user who tries to
 
 To use a token in the interactive documentation at `/docs`, click **Authorize** and paste only the token, for example `user-a-token`.
 
+## AI trip planning
+
+Configure `GEMINI_API_KEY` and `GEMINI_MODEL` in the backend `.env`. Choose a [Gemini model that supports structured output](https://aistudio.google.com/docs/models). Apply the database migrations with `alembic upgrade head` before creating itineraries. [AI trip planning API](API.md#ai-trip-planning)
+
 ## Running the tests
 
 With the virtual environment set up as above, run:

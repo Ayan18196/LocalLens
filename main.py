@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException
 
 from admin import router as admin_router
+from ai_routes import router as ai_router
 from booking_create import router as booking_create_router
 from booking_delete import router as booking_delete_router
 from booking_read_update import router as booking_read_update_router
@@ -41,6 +42,7 @@ app.include_router(host_router)
 app.include_router(review_router)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(ai_router)
 app.include_router(users_router)
 app.include_router(monitoring_router)
 
