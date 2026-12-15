@@ -2,6 +2,8 @@
 
 React (Vite) and plain CSS interface for LocalLens. Owner: Fatima Baghirli.
 
+Live demo (demo data mode): https://teal-malasada-527922.netlify.app
+
 ## Run it
 
 Install Node.js 20 or newer, then from the repository root:
@@ -28,9 +30,9 @@ Open http://localhost:5173.
 
 `VITE_USE_FIXTURES=true` answers every request from `src/api/mock/`, which follows the same paths,
 fields, status codes and rules as the backend (capacity, ownership, approvals, review rules). The data
-is saved in the browser's localStorage. The login page lists the demo accounts when demo data mode is active.
+is saved in the browser's localStorage. Demo accounts:
 
-| Role | Email | Demo password |
+| Role | Email | Password |
 | --- | --- | --- |
 | Customer | `fatima@locallens.az` | `fatima123` |
 | Host (approved) | `ayan@locallens.az` | `ayan123` |

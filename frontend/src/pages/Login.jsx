@@ -9,8 +9,8 @@ import { homeFor, useAuth } from "../context/AuthContext.jsx";
 const demoAccounts = [
   { role: "Customer", ...TEAM_DEMO_ACCOUNTS[5] },
   { role: "Host", ...TEAM_DEMO_ACCOUNTS[2] },
-  { role: "Pending host", email: "elvin@locallens.az", password: DEMO_PASSWORD },
   { role: "Admin", ...TEAM_DEMO_ACCOUNTS[1] },
+  { role: "Pending host", email: "elvin@locallens.az", password: DEMO_PASSWORD },
 ];
 
 export default function Login() {
@@ -66,7 +66,7 @@ export default function Login() {
             <summary>Demo accounts (demo data mode)</summary>
             <ul className="small">
               {demoAccounts.map(({ role, email, password }) => (
-                <li key={role}>{role}: <code>{email}</code> · <code>{password}</code></li>
+                <li key={role}>{role}: <code>{email}</code> / <code>{password}</code></li>
               ))}
             </ul>
           </details>
