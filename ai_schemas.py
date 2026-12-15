@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 from typing import Annotated
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, WithJsonSchema, model_validator
 MAX_CATALOG_SLOTS = 200
 class TripPreferences(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -22,7 +22,10 @@ class Recommendation(BaseModel):
     reason: str = Field(min_length=1, max_length=240)
 class Recommendations(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    recommendations: list[Recommendation] = Field(max_length=MAX_CATALOG_SLOTS)
+    # Keep the item limit in local validation because Gemini rejects it on this nested list.
+    recommendations: Annotated[list[Recommendation], WithJsonSchema({
+        "type": "array", "items": Recommendation.model_json_schema(),
+    })] = Field(max_length=MAX_CATALOG_SLOTS)
 class ItinerarySlots(BaseModel):
     model_config = ConfigDict(extra="forbid")
     slotIds: list[Annotated[int, Field(strict=True, gt=0)]] = Field(max_length=MAX_CATALOG_SLOTS)
