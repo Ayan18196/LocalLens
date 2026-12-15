@@ -1,0 +1,14 @@
+# Netlify settings for the LocalLens frontend.
+# In Netlify set "Base directory" to: frontend
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# React Router: send every page URL to index.html so refreshes work.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

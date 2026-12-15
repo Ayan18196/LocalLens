@@ -56,16 +56,25 @@ export function normalizeSlot(raw) {
 
 export function normalizeBooking(raw) {
   if (!raw) return null;
+  const slotId = pick(raw, "slotId", "slot_id");
+  // /host/bookings sends flat fields (start_time, experience_title); other
+  // responses may include slot and experience objects. Accept all of them.
+  const startTime = pick(raw, "startTime", "start_time");
+  const experienceTitle = pick(raw, "experienceTitle", "experience_title");
+  const experienceId = pick(raw, "experienceId", "experience_id");
+  let slot = raw.slot ? normalizeSlot(raw.slot) : null;
+  if (!slot && startTime) slot = { id: slotId, startTime, endTime: pick(raw, "endTime", "end_time") };
+  let experience = raw.experience ? normalizeExperience(raw.experience) : null;
+  if (!experience && experienceTitle) experience = { id: experienceId, title: experienceTitle };
   return {
     id: raw.id,
-    slotId: pick(raw, "slotId", "slot_id"),
+    slotId,
     ownerId: pick(raw, "ownerId", "customerId", "customer_id", "owner_id"),
     customerName: pick(raw, "customerName", "customer_name"),
     status: raw.status,
     createdAt: pick(raw, "createdAt", "created_at"),
-    // Optional extras: shown when the backend includes them.
-    slot: raw.slot ? normalizeSlot(raw.slot) : null,
-    experience: raw.experience ? normalizeExperience(raw.experience) : null,
+    slot,
+    experience,
     reviewed: Boolean(pick(raw, "reviewed", "hasReview", "has_review")),
   };
 }
@@ -77,7 +86,7 @@ export function normalizeReview(raw) {
     bookingId: pick(raw, "bookingId", "booking_id"),
     rating: num(raw.rating),
     comment: raw.comment || "",
-    authorName: pick(raw, "authorName", "author_name", "customerName"),
+    authorName: pick(raw, "authorName", "author_name", "customerName", "customer_name"),
     createdAt: pick(raw, "createdAt", "created_at"),
   };
 }
