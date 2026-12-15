@@ -28,14 +28,14 @@ Open http://localhost:5173.
 
 `VITE_USE_FIXTURES=true` answers every request from `src/api/mock/`, which follows the same paths,
 fields, status codes and rules as the backend (capacity, ownership, approvals, review rules). The data
-is saved in the browser's localStorage. Demo accounts (password `baku-demo-password`):
+is saved in the browser's localStorage. The login page lists the demo accounts when demo data mode is active.
 
-| Role | Email |
-| --- | --- |
-| Customer | `customer@locallens.az` |
-| Host (approved) | `rashad@locallens.az` |
-| Host (pending) | `elvin@locallens.az` |
-| Admin | `admin@locallens.az` |
+| Role | Email | Demo password |
+| --- | --- | --- |
+| Customer | `fatima@locallens.az` | `fatima123` |
+| Host (approved) | `ayan@locallens.az` | `ayan123` |
+| Host (pending) | `elvin@locallens.az` | `baku-demo-password` |
+| Admin | `nabati@locallens.az` | `nabati123` |
 
 To reset the demo data, clear the site's local storage in the browser DevTools.
 

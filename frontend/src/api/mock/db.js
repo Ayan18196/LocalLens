@@ -3,7 +3,7 @@ import { bakuDateKey } from "../../utils/format.js";
 const STORAGE_KEY = "locallens.mockDb.v1";
 export const DEMO_PASSWORD = "baku-demo-password";
 const TEAM_DEMO_ACCOUNTS_VERSION = 1;
-const TEAM_DEMO_ACCOUNTS = {
+export const TEAM_DEMO_ACCOUNTS = {
   1: { name: "Nabati", email: "nabati@locallens.az", password: "nabati123" },
   2: { name: "Ayan", email: "ayan@locallens.az", password: "ayan123" },
   5: { name: "Fatima", email: "fatima@locallens.az", password: "fatima123" },
@@ -115,7 +115,7 @@ export function getDb() {
       for (const user of db.users) {
         const account = TEAM_DEMO_ACCOUNTS[user.id];
         if (!account) continue;
-        user.name = account.name;
+        if (user.email !== account.email) user.name = account.name;
         user.email = account.email;
         user.password_hash = `mock:${account.password}`;
       }
