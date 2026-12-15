@@ -3,60 +3,69 @@ from zoneinfo import ZoneInfo
 from database import SessionLocal
 from models import User, Experience, TimeSlot
 
-db = SessionLocal()
-
 experiences = [
-    ("Old City Walking Tour", "Tour", 25, 120),
-    ("Baku Boulevard Tour", "Tour", 20, 90),
-    ("Flame Towers Tour", "Tour", 35, 120),
-    ("Gobustan Adventure", "Tour", 80, 240),
-    ("Baku Night Tour", "Tour", 40, 120),
-    ("Azerbaijani Cooking Class", "Food", 45, 120),
-    ("Traditional Breakfast", "Food", 20, 60),
-    ("Local Food Tasting", "Food", 35, 90),
-    ("Baklava Making Class", "Food", 30, 90),
-    ("Traditional Tea Experience", "Food", 15, 60),
-    ("Carpet Weaving Workshop", "Workshop", 50, 120),
-    ("Pottery Workshop", "Workshop", 35, 90),
-    ("Painting Workshop", "Workshop", 30, 90),
-    ("Photography Workshop", "Workshop", 45, 120),
-    ("Jewelry Making Workshop", "Workshop", 55, 120),
-    ("Azerbaijan History Tour", "Culture", 30, 120),
-    ("Traditional Music Experience", "Culture", 25, 90),
-    ("Art Gallery Visit", "Culture", 20, 60),
-    ("Carpet Museum Visit", "Culture", 25, 90),
-    ("Azerbaijani Dance Class", "Culture", 35, 90),
+    ("Old City Walking Tour", "Walking", 25, 120, "Icherisheher"),
+    ("Baku Boulevard Tour", "Walking", 20, 90, "Seaside Boulevard"),
+    ("Flame Towers Tour", "Walking", 35, 120, "Yasamal"),
+    ("Surakhani Heritage Tour", "Walking", 80, 240, "Surakhani"),
+    ("Baku Night Tour", "Walking", 40, 120, "City centre"),
+    ("Azerbaijani Cooking Class", "Food", 45, 120, "Yasamal"),
+    ("Traditional Breakfast", "Food", 20, 60, "Icherisheher"),
+    ("Local Food Tasting", "Food", 35, 90, "City centre"),
+    ("Baklava Making Class", "Food", 30, 90, "Narimanov"),
+    ("Traditional Tea Experience", "Food", 15, 60, "Surakhani"),
+    ("Carpet Weaving Workshop", "Workshop", 50, 120, "Icherisheher"),
+    ("Pottery Workshop", "Workshop", 35, 90, "Narimanov"),
+    ("Painting Workshop", "Workshop", 30, 90, "Yasamal"),
+    ("Photography Workshop", "Workshop", 45, 120, "Seaside Boulevard"),
+    ("Jewelry Making Workshop", "Workshop", 55, 120, "Narimanov"),
+    ("Azerbaijan History Tour", "Culture", 30, 120, "Icherisheher"),
+    ("Traditional Music Experience", "Culture", 25, 90, "City centre"),
+    ("Art Gallery Visit", "Culture", 20, 60, "City centre"),
+    ("Carpet Museum Visit", "Culture", 25, 90, "Seaside Boulevard"),
+    ("Azerbaijani Dance Class", "Culture", 35, 90, "Surakhani"),
 ]
+
+db = SessionLocal()
 
 try:
     host = db.query(User).filter_by(
         email="host@example.com",
-        role="host"
+        role="host",
+        approval_status="approved"
     ).first()
 
     if not host:
-        raise ValueError("Host account not found")
+        raise ValueError("Approved host account not found")
 
-    today = datetime.now(ZoneInfo("Asia/Baku")).date()
+    timezone = ZoneInfo("Asia/Baku")
+    today = datetime.now(timezone).date()
+
     added_experiences = 0
     added_slots = 0
 
-    for title, category, price, duration in experiences:
+    for title, category, price, duration, location in experiences:
 
         experience = db.query(Experience).filter_by(
             title=title,
             host_id=host.id
         ).first()
 
-        # Create experience if it does not exist
+        # Keep the existing demo listing and its bookings
+        if not experience and title == "Surakhani Heritage Tour":
+            experience = db.query(Experience).filter_by(
+                title="Gobustan Adventure",
+                host_id=host.id
+            ).first()
+
         if not experience:
             experience = Experience(
                 host_id=host.id,
                 title=title,
                 description=f"Discover Baku through our {title.lower()} experience.",
                 category=category,
-                location="Baku",
-                meeting_point="Baku City Center",
+                location=location,
+                meeting_point=location,
                 price=price,
                 duration_minutes=duration,
                 language="English",
@@ -67,7 +76,13 @@ try:
             db.flush()
             added_experiences += 1
 
-        # Create available slots for the next 30 days
+        else:
+            experience.title = title
+            experience.location = location
+            experience.category = category
+            experience.meeting_point = location
+
+        # Create slots for the next 30 days
         for day in range(1, 31):
             date = today + timedelta(days=day)
 
@@ -77,7 +92,7 @@ try:
                     date.month,
                     date.day,
                     hour,
-                    tzinfo=ZoneInfo("Asia/Baku")
+                    tzinfo=timezone
                 )
 
                 end = start + timedelta(minutes=duration)
@@ -101,68 +116,14 @@ try:
 
     db.commit()
 
-    print("Demo data added successfully!")
+    print("Demo data updated successfully!")
     print("Experiences added:", added_experiences)
     print("Time slots added:", added_slots)
 
 except Exception as error:
     db.rollback()
     print("Error:", error)
-
-finally:
-    db.close()
-
-    db = SessionLocal()
-
-locations = {
-    "Icherisheher": [
-        "Old City Walking Tour",
-        "Carpet Weaving Workshop",
-        "Traditional Breakfast",
-        "Azerbaijan History Tour"
-    ],
-    "City centre": [
-        "Baku Night Tour",
-        "Local Food Tasting",
-        "Traditional Music Experience",
-        "Art Gallery Visit"
-    ],
-    "Seaside Boulevard": [
-        "Baku Boulevard Tour",
-        "Photography Workshop",
-        "Carpet Museum Visit"
-    ],
-    "Yasamal": [
-        "Flame Towers Tour",
-        "Painting Workshop",
-        "Azerbaijani Cooking Class"
-    ],
-    "Narimanov": [
-        "Pottery Workshop",
-        "Jewelry Making Workshop",
-        "Baklava Making Class"
-    ],
-    "Surakhani": [
-        "Gobustan Adventure",
-        "Traditional Tea Experience",
-        "Azerbaijani Dance Class"
-    ]
-}
-
-try:
-    for location, titles in locations.items():
-        for title in titles:
-            db.query(Experience).filter_by(
-                title=title,
-                host_id=host.id
-            ).update({"location": location})
-
-    db.commit()
-    print("Locations updated successfully!")
-
-except Exception as error:
-    db.rollback()
-    print(error)
+    raise
 
 finally:
     db.close()
