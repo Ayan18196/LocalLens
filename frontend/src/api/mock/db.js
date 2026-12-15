@@ -2,6 +2,20 @@ import { bakuDateKey } from "../../utils/format.js";
 
 const STORAGE_KEY = "locallens.mockDb.v1";
 export const DEMO_PASSWORD = "baku-demo-password";
+const TEAM_DEMO_ACCOUNTS = {
+  1: {
+    name: "Nabati", email: "nabati@locallens.az", password: "nabati123",
+    previousName: "Admin", previousEmail: "admin@locallens.az",
+  },
+  2: {
+    name: "Ayan", email: "ayan@locallens.az", password: "ayan123",
+    previousName: "Rashad Aliyev", previousEmail: "rashad@locallens.az",
+  },
+  5: {
+    name: "Fatima", email: "fatima@locallens.az", password: "fatima123",
+    previousName: "Demo Customer", previousEmail: "customer@locallens.az",
+  },
+};
 
 function bakuIso(dayOffset, hhmm, now) {
   const day = bakuDateKey(new Date(now.getTime() + dayOffset * 86400000).toISOString());
@@ -14,15 +28,19 @@ function addMinutes(iso, minutes) {
 
 export function seedDb(now = new Date()) {
   const created = now.toISOString();
-  const user = (id, name, email, role, approval_status) => ({
-    id, name, email, role, approval_status, password_hash: `mock:${DEMO_PASSWORD}`, created_at: created,
+  const user = (id, name, email, role, approval_status, password = DEMO_PASSWORD) => ({
+    id, name, email, role, approval_status, password_hash: `mock:${password}`, created_at: created,
   });
+  const teamUser = (id, role) => {
+    const { name, email, password } = TEAM_DEMO_ACCOUNTS[id];
+    return user(id, name, email, role, "approved", password);
+  };
   const users = [
-    user(1, "Admin", "admin@locallens.az", "admin", "approved"),
-    user(2, "Rashad Aliyev", "rashad@locallens.az", "host", "approved"),
+    teamUser(1, "admin"),
+    teamUser(2, "host"),
     user(3, "Nigar Mammadova", "nigar@locallens.az", "host", "approved"),
     user(4, "Elvin Guliyev", "elvin@locallens.az", "host", "pending"),
-    user(5, "Demo Customer", "customer@locallens.az", "customer", "approved"),
+    teamUser(5, "customer"),
     user(6, "Aysel Karimova", "aysel@locallens.az", "customer", "approved"),
   ];
 
@@ -97,7 +115,28 @@ export function getDb() {
   if (db) return db;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) db = JSON.parse(saved);
+    if (saved) {
+      db = JSON.parse(saved);
+      let changed = false;
+      for (const user of db?.users ?? []) {
+        const account = TEAM_DEMO_ACCOUNTS[user.id];
+        if (!account) continue;
+        if (user.name === account.previousName) {
+          user.name = account.name;
+          changed = true;
+        }
+        if (user.email === account.previousEmail) {
+          user.email = account.email;
+          changed = true;
+        }
+        const previousAdminPassword = user.id === 1 && user.password_hash === "mock:admin123";
+        if (user.password_hash === `mock:${DEMO_PASSWORD}` || previousAdminPassword) {
+          user.password_hash = `mock:${account.password}`;
+          changed = true;
+        }
+      }
+      if (changed) saveDb();
+    }
   } catch { db = null; }
   if (!db) { db = seedDb(); saveDb(); }
   return db;
