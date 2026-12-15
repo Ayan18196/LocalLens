@@ -2,6 +2,8 @@
 
 React (Vite) and plain CSS interface for LocalLens. Owner: Fatima Baghirli.
 
+Live demo (demo data mode): https://chic-swan-d20eef.netlify.app
+
 ## Run it
 
 Install Node.js 20 or newer, then from the repository root:
