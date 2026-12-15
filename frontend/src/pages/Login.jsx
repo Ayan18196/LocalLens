@@ -1,9 +1,17 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { USE_FIXTURES } from "../api/client.js";
+import { DEMO_PASSWORD, TEAM_DEMO_ACCOUNTS } from "../api/mock/db.js";
 import Field from "../components/Field.jsx";
 import { ErrorMessage } from "../components/Status.jsx";
 import { homeFor, useAuth } from "../context/AuthContext.jsx";
+
+const demoAccounts = [
+  { role: "Customer", ...TEAM_DEMO_ACCOUNTS[5] },
+  { role: "Host", ...TEAM_DEMO_ACCOUNTS[2] },
+  { role: "Admin", ...TEAM_DEMO_ACCOUNTS[1] },
+  { role: "Pending host", email: "elvin@locallens.az", password: DEMO_PASSWORD },
+];
 
 export default function Login() {
   const { login, sessionExpired, clearExpired } = useAuth();
@@ -56,12 +64,10 @@ export default function Login() {
         {USE_FIXTURES && (
           <details className="demo-accounts">
             <summary>Demo accounts (demo data mode)</summary>
-            
             <ul className="small">
-              <li>Customer: <code>fatima@locallens.az</code> / <code>fatima123</code></li>
-              <li>Host: <code>ayan@locallens.az</code> / <code>ayan123</code></li>
-              <li>Admin: <code>nabati@locallens.az</code> / <code>nabati123</code></li>
-              <li>Pending host: <code>elvin@locallens.az</code> / <code>baku-demo-password</code></li>
+              {demoAccounts.map(({ role, email, password }) => (
+                <li key={role}>{role}: <code>{email}</code> / <code>{password}</code></li>
+              ))}
             </ul>
           </details>
         )}
