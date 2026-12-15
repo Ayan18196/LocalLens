@@ -83,7 +83,9 @@ Send your login access token as a Bearer token in the `Authorization` header. Bo
 
 `POST /api/v1/itineraries` saves a plan and returns `id`, `days`, and `estimatedCost` in `data`. Each day has a `date` and an `activities` list. Activities include `experienceId`, `slotId`, `startAt`, `endAt`, and `estimatedCost`. The server checks availability, overlaps, daily hours, and total cost. Use the booking endpoint to reserve a place.
 
-`GET /api/v1/itineraries/{id}` returns the owner's saved plan. When no matching slots are available, recommendations and the itinerary's `days` list are empty. If Gemini is unavailable, times out, or returns an invalid response, planning returns `503 AI_UNAVAILABLE`. The response keeps Gemini's error details private.
+`GET /api/v1/itineraries/{id}` returns the owner's saved plan. When no matching slots are available, recommendations and the itinerary's `days` list are empty.
+
+LocalLens retries temporary Gemini errors up to twice, with a 20-second limit for all Gemini attempts combined. If Gemini fails or returns an invalid response, the API uses available LocalLens slots to return recommendations or a basic itinerary. Recommendations include `meta.source` set to `fallback`. A fallback itinerary includes `data.source` set to `fallback` when created or retrieved. The same availability, budget, and time checks apply. Missing `GEMINI_API_KEY` or `GEMINI_MODEL` returns `503 AI_UNAVAILABLE`.
 
 ## List bookings
 
