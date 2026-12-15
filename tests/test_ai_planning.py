@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta, timezone
 import json
+import logging
 from secrets import token_hex
 from unittest.mock import AsyncMock
 import httpx
@@ -8,6 +9,8 @@ import pytest
 from ai_routes import BAKU
 from database import get_db
 import gemini
+import monitoring
+import telegram_alerts
 from main import app
 from models import TimeSlot
 RECOMMENDATIONS = "/api/v1/recommendations"
@@ -55,9 +58,14 @@ def provider(monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", "gemini-4-hydrogen")
     monkeypatch.setattr(gemini, "check_alert", AsyncMock())
     client_class = httpx.AsyncClient
-    state = {"status": 200, "result": {}, "requests": []}
+    state = {"status": 200, "result": {}, "requests": [], "notifications": []}
     def respond(request):
+        if request.url.host == "api.telegram.org":
+            state["notifications"].append(json.loads(request.content))
+            return httpx.Response(200)
         state["requests"].append(json.loads(request.content))
+        if state.get("timed_out"):
+            raise httpx.ReadTimeout("provider details", request=request)
         if state["status"] != 200:
             return httpx.Response(state["status"], json={"error": "provider details"})
         if "before_response" in state:
@@ -134,3 +142,40 @@ def test_gemini_failures_return_a_safe_error(client, headers, trip, provider, st
     assert response.json()["error"]["code"] == "AI_UNAVAILABLE"
     assert "provider details" not in response.text
     gemini.check_alert.assert_awaited_once()
+@pytest.mark.parametrize("setting", ["GEMINI_API_KEY", "GEMINI_MODEL"])
+def test_planning_requires_gemini_settings(client, headers, trip, provider, monkeypatch, setting):
+    monkeypatch.delenv(setting)
+    response = client.post(ITINERARIES, headers=headers, json=trip)
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "AI_UNAVAILABLE"
+    assert provider["requests"] == []
+def test_gemini_timeout_alerts_again_only_after_recovery(client, headers, trip, provider, monkeypatch, caplog):
+    bot_token = token_hex(16)
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", bot_token)
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "1")
+    monkeypatch.setattr(monitoring, "last_alerts", {})
+    monkeypatch.setattr(monitoring, "send_alert", telegram_alerts.send_alert)
+    monkeypatch.setattr(gemini, "check_alert", monitoring.check_alert)
+    caplog.set_level(logging.INFO)
+    provider["timed_out"] = True
+    first = client.post(ITINERARIES, headers=headers, json=trip)
+    assert first.status_code == 503
+    assert first.json()["error"]["code"] == "AI_UNAVAILABLE"
+    assert "provider details" not in first.text
+    assert len(provider["notifications"]) == 1
+    assert "Gemini request errors" in provider["notifications"][0]["text"]
+    monitoring.last_alerts["Gemini request errors"] -= 61
+    repeat = client.post(ITINERARIES, headers=headers, json=trip)
+    assert repeat.status_code == 503
+    assert len(provider["notifications"]) == 1
+    provider["timed_out"] = False
+    provider["result"] = {"slotIds": [201]}
+    recovered = client.post(ITINERARIES, headers=headers, json=trip)
+    assert recovered.status_code == 201
+    provider["timed_out"] = True
+    failed_again = client.post(ITINERARIES, headers=headers, json=trip)
+    assert failed_again.status_code == 503
+    assert len(provider["notifications"]) == 2
+    assert "Gemini request errors" in caplog.text
+    assert "provider details" not in caplog.text
+    assert bot_token not in caplog.text

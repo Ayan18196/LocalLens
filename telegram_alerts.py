@@ -1,8 +1,17 @@
+import logging
 import os
 import httpx
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+def hide_telegram_bot_urls(record):
+    return "https://api.telegram.org/bot" not in record.getMessage()
+
+
+# Telegram puts the bot token in the URL that HTTPX logs.
+logging.getLogger("httpx").addFilter(hide_telegram_bot_urls)
 
 
 # Sends an alert to Telegram

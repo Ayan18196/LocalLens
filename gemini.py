@@ -50,6 +50,5 @@ async def generate_json(instructions, catalog, response_model):
         raise ai_unavailable() from None
     finally:
         elapsed_ms = round((perf_counter() - started) * 1000, 2)
-        await record_ai_response(elapsed_ms)
-        if failed:
-            await check_alert("Gemini request errors", 1, 0)
+        await record_ai_response(elapsed_ms, failed=failed)
+        await check_alert("Gemini request errors", int(failed), 0, until_recovery=True)
