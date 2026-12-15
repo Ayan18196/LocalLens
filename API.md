@@ -31,6 +31,8 @@ A missing or invalid token returns `401 Unauthorized`. A regular user who tries 
 | `PUT /api/v1/admin/hosts/{id}/approval` | Admin | Login access token and JSON body with `approvalStatus` | `200` | `400`, `401`, `403`, `404`, `503` |
 | `GET /api/v1/admin/experiences` | Admin | Login access token | `200` | `401`, `403`, `503` |
 | `PUT /api/v1/admin/experiences/{id}/approval` | Admin | Login access token and JSON body with `approvalStatus` | `200` | `400`, `401`, `403`, `404`, `503` |
+| `GET /api/v1/users/me` | Signed-in customer, host, or admin | Login access token | `200` | `401`, `403`, `503` |
+| `PUT /api/v1/users/me` | Signed-in customer, host, or admin | Login access token and JSON body with `name` | `200` | `400`, `401`, `403`, `503` |
 | `GET /api/v1/bookings` | Signed-in user or admin | Query: `page`, `perPage` | `200` | `400`, `401` |
 | `GET /api/v1/bookings/{id}` | Booking owner or admin | Path: `id` | `200` | `400`, `401`, `403`, `404` |
 | `POST /api/v1/bookings` | Signed-in user or admin | JSON body: `slotId` | `201` | `400`, `401` |
@@ -63,6 +65,12 @@ Invalid input returns `400 VALIDATION_ERROR`. Incorrect credentials return `401 
 Send an admin login access token as a Bearer token in the `Authorization` header. `GET /api/v1/admin/hosts` lists pending hosts and `GET /api/v1/admin/experiences` lists pending listings. An experience becomes public when both the host and listing are approved.
 
 Use the corresponding `PUT` route to set `approvalStatus` to `approved` or `rejected`. The response returns the updated host or listing in `data`. Admins can change a decision later. Rejecting an approved host hides their listings and blocks new bookings.
+
+## View or edit your profile
+
+Send your login access token as a Bearer token in the `Authorization` header. `GET /api/v1/users/me` returns the account identified by that token. The response includes `id`, `name`, `email`, `role`, and `approvalStatus` in `data`.
+
+`PUT /api/v1/users/me` accepts a JSON body with only `name`. The name must contain 1 to 100 characters after trimming surrounding whitespace. The response contains the updated profile in `data`. A blank name or extra field returns `400 VALIDATION_ERROR`.
 
 ## List bookings
 

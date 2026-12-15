@@ -13,6 +13,7 @@ from slots import router as slot_router
 from host_dashboard import router as host_router
 from reviews import router as review_router
 from auth import router as auth_router
+from users import router as users_router
 from monitoring import router as monitoring_router
 from monitoring import monitor_requests
 from fastapi.middleware.cors import CORSMiddleware
@@ -40,6 +41,7 @@ app.include_router(host_router)
 app.include_router(review_router)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(users_router)
 app.include_router(monitoring_router)
 
 app.middleware("http")(monitor_requests)
