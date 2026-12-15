@@ -58,10 +58,10 @@ export default function Login() {
             <summary>Demo accounts (demo data mode)</summary>
             <p className="small">Password for all: <code>baku-demo-password</code></p>
             <ul className="small">
-              <li>Customer: <code>customer@locallens.az</code></li>
-              <li>Host: <code>rashad@locallens.az</code></li>
-              <li>Pending host: <code>elvin@locallens.az</code></li>
-              <li>Admin: <code>admin@locallens.az</code></li>
+              <li>Customer: <code>fatima@locallens.az</code> / <code>fatima123</code></li>
+              <li>Host: <code>ayan@locallens.az</code> / <code>ayan123</code></li>
+              <li>Admin: <code>nabati@locallens.az</code> / <code>nabati123</code></li>
+              <li>Pending host: <code>elvin@locallens.az</code> / <code>baku-demo-password</code></li>
             </ul>
           </details>
         )}
